@@ -74,6 +74,17 @@ ORG_NODE = {
                      {"@type": "ContactPoint", "contactType": "customer service", "url": ZALO,
                       "availableLanguage": ["English", "Vietnamese"]}],
     "sameAs": ["https://www.google.com/maps?cid=5715202714673134094"],
+    "foundingDate": "2019", "founder": {"@id": SITE + "/about/#alice"}, "employee": {"@id": SITE + "/about/#alice"},
+}
+# Alice, with the same @id and core facts as the homepage, About and the guides.
+PERSON_NODE = {
+    "@type": "Person", "@id": SITE + "/about/#alice", "name": "Alice Pham", "alternateName": "Alice",
+    "jobTitle": ["Private Rental Advisor", "Real estate agent"], "url": SITE + "/about/",
+    "description": "Alice Pham is a licensed real estate agent and Private Rental Advisor in Đà Nẵng, Vietnam. Born and raised in the city, "
+                   "she has helped more than 1,000 foreign families and residents rent apartments, houses and villas since 2019.",
+    "knowsLanguage": [{"@type": "Language", "name": "Vietnamese", "alternateName": "vi"},
+                      {"@type": "Language", "name": "English", "alternateName": "en"}],
+    "telephone": "+84 787 664 959", "worksFor": {"@id": ORG_ID},
 }
 # Pages point "isPartOf" at the site, so the site node goes on the page too.
 WEBSITE_NODE = {"@type": "WebSite", "@id": WEBSITE_ID, "url": SITE + "/", "name": "Alice Rentals", "inLanguage": "en",
@@ -180,7 +191,7 @@ def map_residential(rows):
             "bathrooms": js_parse_int(col(r, 4)),
             "sqm": js_parse_int(col(r, 5)),
             "description": col(r, 6),
-            "images": [col(r, 7)] + [u.strip() for u in col(r, 8).split(",") if u.strip()],
+            "images": [col(r, 7)] + gallery_urls(col(r, 8)),
             "status": col(r, 9).lower().strip(),
             "featured": col(r, 10).lower().strip() == "yes",
             "date_added": col(r, 11),
@@ -202,7 +213,7 @@ def map_commercial(rows):
             "floor": col(r, 3),
             "sqm": js_parse_int(col(r, 4)),
             "description": col(r, 5),
-            "images": [col(r, 6)] + [u.strip() for u in col(r, 7).split(",") if u.strip()],
+            "images": [col(r, 6)] + gallery_urls(col(r, 7)),
             "status": col(r, 8).lower().strip(),
             "featured": col(r, 9).lower().strip() == "yes",
             "date_added": col(r, 10),
@@ -303,6 +314,12 @@ IMG_CARD = "c_fill,g_auto,w_640,h_360,f_auto,q_auto"
 IMG_SHARE = "c_fill,g_auto,w_1200,h_630,f_jpg,q_auto"
 
 
+def gallery_urls(cell):
+    """Split a gallery cell on commas, and where a new http(s):// is glued to the previous link.
+    mapRow() in script.js splits the same way, so photo counts match."""
+    return [u.strip() for u in re.split(r",|(?=https?://)", cell or "") if u.strip()]
+
+
 def images_of(l):
     seen, out = set(), []
     for u in l["images"]:
@@ -341,6 +358,22 @@ def meta_desc(parts, limit=155):
         elif not out:
             out = clip(p, limit)
     return out
+
+
+TITLE_MAX = 60
+
+
+def short_title(t):
+    """Shorten a listing title to TITLE_MAX characters, dropping the least useful words first."""
+    steps = [lambda x: re.sub(r"\b(\d+) Bedroom ", r"\1BR ", x),
+             lambda x: x.replace("/mo", ""),
+             lambda x: x.replace(" for Rent in ", " for Rent, "),
+             lambda x: x.replace("Commercial Space", "Space")]
+    for step in steps:
+        if len(t) <= TITLE_MAX:
+            break
+        t = step(t)
+    return t
 
 
 def with_brand(title):
@@ -525,8 +558,11 @@ def listing_page(l, peers, shell, versions, area_count):
         title_tag += ", %s/mo" % money(l["price"])
     if l.get("dup_title"):
         title_tag += " (%s)" % l["code"]
+    title_tag = short_title(title_tag)
 
     bits = []
+    if l.get("dup_title"):
+        bits.append("listing %s" % l["code"])
     if l["price"]:
         bits.append("%s a month" % money(l["price"]))
     if l["kind"] == "residential" and l["bathrooms"]:
@@ -597,7 +633,7 @@ def listing_page(l, peers, shell, versions, area_count):
                                    "unitText": "MONTH", "referenceQuantity": {"@type": "QuantitativeValue", "value": 1, "unitCode": "MON"}},
             "offeredBy": {"@id": ORG_ID},
         }
-    ld = {"@context": "https://schema.org", "@graph": [listing_ld, breadcrumb_ld(crumbs, url), ORG_NODE, WEBSITE_NODE]}
+    ld = {"@context": "https://schema.org", "@graph": [listing_ld, breadcrumb_ld(crumbs, url), ORG_NODE, PERSON_NODE, WEBSITE_NODE]}
 
     # Body
     gallery = []
@@ -820,7 +856,7 @@ def hub_page(path, title_tag, h1, kicker, intro, listings, shell, versions, area
          "mainEntity": {"@type": "ItemList", "numberOfItems": count, "itemListElement": [
              {"@type": "ListItem", "position": i + 1, "url": SITE + "/rentals/" + l["slug"], "name": l["title"]}
              for i, l in enumerate(listings)]}},
-        breadcrumb_ld(crumbs, url), ORG_NODE, WEBSITE_NODE]}
+        breadcrumb_ld(crumbs, url), ORG_NODE, PERSON_NODE, WEBSITE_NODE]}
 
     if groups:
         sections = []

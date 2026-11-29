@@ -108,7 +108,7 @@
       sqm: parseInt(r[4]) || 0,
       description: r[5] || '',
       imageMain: r[6] || '',
-      imageGallery: r[7] ? r[7].split(',').map(function(u){ return u.trim(); }).filter(Boolean) : [],
+      imageGallery: (r[7] || '').split(/,|(?=https?:\/\/)/).map(function(u){ return u.trim(); }).filter(Boolean),
       status: (r[8] || '').toLowerCase().trim(),
       featured: (r[9] || '').toLowerCase().trim() === 'yes',
       dateAdded: r[10] || '',
