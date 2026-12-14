@@ -482,6 +482,13 @@
    "lastmod": "2026-10-10",
    "status": "active"
   },
+  "3-bedroom-apartment-ngu-hanh-son-0617": {
+   "area": "ngu-hanh-son",
+   "hash": "f89da86e18a9aada",
+   "kind": "residential",
+   "lastmod": "2026-12-14",
+   "status": "active"
+  },
   "3-bedroom-house-cam-le-0877": {
    "area": "cam-le",
    "hash": "1c5706ba156995c0",
@@ -564,6 +571,13 @@
    "hash": "0a24857c9c0cf9c0",
    "kind": "residential",
    "lastmod": "2026-10-10",
+   "status": "active"
+  },
+  "4-bedroom-villa-ngu-hanh-son-0162": {
+   "area": "ngu-hanh-son",
+   "hash": "c611c3210dbaa73f",
+   "kind": "residential",
+   "lastmod": "2026-12-14",
    "status": "active"
   },
   "4-bedroom-villa-ngu-hanh-son-0367": {
